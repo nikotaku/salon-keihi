@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Expense, ExpenseTemplate, MonthlySales, Payment, SalesEntry, Staff, StaffSalesEntry } from "./types";
+import type { BookingReport, CommissionRates, Expense, ExpenseTemplate, MonthlySales, Payment, SalesEntry, SalesType, Staff, StaffPayRule, StaffSalesEntry } from "./types";
 
 export const EXPENSE_COLUMNS =
   "id,shop_id,expense_date,category_id,amount,payment_method,vendor,description,receipt_path,template_id,created_at";
@@ -44,7 +44,7 @@ export function fetchSales(fromMonth: string, toMonth: string) {
   );
 }
 
-export const SALES_ENTRY_COLUMNS = "id,shop_id,staff_id,sales_date,amount,customer_count,note,created_at";
+export const SALES_ENTRY_COLUMNS = "id,shop_id,staff_id,type_id,pay_method,sales_date,amount,customer_count,note,created_at";
 
 // 日付ごとの売上（fromDate / toDate は YYYY-MM-DD）
 export function fetchSalesEntries(fromDate: string, toDate: string) {
@@ -71,7 +71,7 @@ export async function fetchStaff() {
   return (data || []) as Staff[];
 }
 
-export const STAFF_SALES_COLUMNS = "id,shop_id,staff_id,sales_date,amount,customer_count,note,created_at";
+export const STAFF_SALES_COLUMNS = "id,shop_id,staff_id,type_id,pay_method,sales_date,amount,customer_count,note,created_at";
 
 // スタッフごとの日別売上（fromDate / toDate は YYYY-MM-DD）
 // 店舗の売上（salon_sales_entries）のうち、担当が入っているもの。店舗の合計・利益にもそのまま入る。
@@ -123,4 +123,58 @@ export async function fetchPostedTemplateIds(month: string) {
     .not("template_id", "is", null);
   if (error) throw error;
   return new Set(((data || []) as Array<{ template_id: string }>).map((row) => row.template_id));
+}
+
+// 売上の種類（使わないものも含む。並び順どおり）
+export async function fetchSalesTypes() {
+  const { data, error } = await supabase
+    .from("salon_sales_types")
+    .select("id,shop_id,name,sort_order,is_active")
+    .order("sort_order")
+    .order("created_at");
+  if (error) throw error;
+  return (data || []) as SalesType[];
+}
+
+// 歩合（％）。オーナー以外は空で返ってくる
+export async function fetchCommissionRates(): Promise<CommissionRates> {
+  const [d, p] = await Promise.all([
+    supabase.from("salon_type_default_rates").select("type_id,rate"),
+    supabase.from("salon_commission_rates").select("staff_id,type_id,rate"),
+  ]);
+  if (d.error) throw d.error;
+  if (p.error) throw p.error;
+  const defaults: CommissionRates["defaults"] = {};
+  for (const row of (d.data || []) as { type_id: string; rate: number }[]) defaults[row.type_id] = Number(row.rate);
+  const perStaff: CommissionRates["perStaff"] = {};
+  for (const row of (p.data || []) as { staff_id: string; type_id: string; rate: number }[]) {
+    (perStaff[row.staff_id] ??= {})[row.type_id] = Number(row.rate);
+  }
+  return { defaults, perStaff };
+}
+
+// 予約アプリの実績で計算するスタッフの設定（オーナー以外は空）
+export async function fetchPayRules() {
+  const { data, error } = await supabase.from("salon_staff_pay_rules").select("staff_id,booking_trainer_id,session_fixed,single_rate,ticket_rate,fee_rate");
+  if (error) throw error;
+  return ((data || []) as StaffPayRule[]).map((r) => ({
+    ...r,
+    single_rate: r.single_rate == null ? null : Number(r.single_rate),
+    ticket_rate: r.ticket_rate == null ? null : Number(r.ticket_rate),
+    fee_rate: r.fee_rate == null ? null : Number(r.fee_rate),
+  }));
+}
+
+// 予約アプリ（AIR BODY GYM）の月ごとの実績。つなぎ先が未設定なら null
+export async function fetchBookingReport(month: string): Promise<BookingReport | null> {
+  const { data, error } = await supabase.from("salon_integrations").select("url,anon_key,report_key").eq("name", "airbody").maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const res = await fetch(`${data.url}/rest/v1/rpc/trainer_month_report`, {
+    method: "POST",
+    headers: { apikey: data.anon_key, Authorization: `Bearer ${data.anon_key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_key: data.report_key, p_month: `${month}-01` }),
+  });
+  if (!res.ok) throw new Error(`予約アプリの実績を読めませんでした（${res.status}）`);
+  return (await res.json()) as BookingReport;
 }
