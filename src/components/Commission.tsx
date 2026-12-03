@@ -286,7 +286,7 @@ export function Commission() {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="text-[11px] tracking-wider text-muted-foreground">{monthLabel(month)}の歩合の合計</p>
+            <p className="text-[11px] tracking-wider text-muted-foreground">{monthLabel(month)}に支払う歩合（全員）</p>
             <p className="num text-2xl font-medium">{yen(totalCommission)}</p>
           </div>
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={!shopEntries.length && !results.some((r) => r.booking)}>
@@ -299,6 +299,40 @@ export function Commission() {
         <Card>
           <CardContent className="text-sm text-muted-foreground">
             まだ売上の種類がありません。下の「売上の種類と標準の％」で、回数券・体験などの種類を作ってください。
+          </CardContent>
+        </Card>
+      )}
+
+      {results.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{monthLabel(month)}の歩合のまとめ</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-3">
+            <table className="w-full text-sm">
+              <thead className="text-[11px] text-muted-foreground">
+                <tr className="border-b">
+                  <th className="py-1.5 text-left font-medium">スタッフ</th>
+                  <th className="py-1.5 text-right font-medium">計算のもと</th>
+                  <th className="py-1.5 text-right font-medium">支払う歩合</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map(({ person, result, booking, commission }) => (
+                  <tr key={person.id} className="border-b">
+                    <td className="py-2">{person.name}</td>
+                    <td className="py-2 text-right text-xs text-muted-foreground">{booking ? "予約アプリの実績" : `売上 ${yen(result.sales)}`}</td>
+                    <td className="py-2 text-right font-semibold tabular">{yen(commission)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td className="pt-3 font-bold" colSpan={2}>合計</td>
+                  <td className="num pt-3 text-right text-xl font-bold">{yen(totalCommission)}</td>
+                </tr>
+              </tfoot>
+            </table>
           </CardContent>
         </Card>
       )}
@@ -323,8 +357,8 @@ export function Commission() {
                 {!person.is_active && <span className="text-xs font-normal text-muted-foreground">（休止中）</span>}
               </CardTitle>
               <div className="text-right">
-                <p className="num text-xl font-medium">{yen(commission)}</p>
-                <p className="text-[11px] text-muted-foreground">売上 {yen(result.sales)}</p>
+                <p className="text-[11px] text-muted-foreground">支払う歩合</p>
+                <p className="num text-xl font-semibold">{yen(commission)}</p>
               </div>
             </CardHeader>
             <CardContent className="pt-3">
@@ -382,6 +416,11 @@ export function Commission() {
                   ))}
                 </tbody>
               </table>
+              <div className="mt-2 flex items-baseline justify-between border-t-2 pt-2">
+                <span className="text-sm font-bold">合計（支払う額）</span>
+                <span className="text-xs text-muted-foreground">売上 {yen(result.sales)}</span>
+                <span className="num text-lg font-bold">{yen(result.commission)}</span>
+              </div>
               <p className="mt-2 text-[11px] text-muted-foreground">歩合の欄が空なら、その種類の「標準の％」を使います。人によって違うときだけ入れてください。</p>
               <button type="button" className="mt-2 text-[11px] text-primary underline-offset-2 hover:underline" onClick={() => startPayRule(person)}>
                 予約アプリの実績（体験1本いくら・都度払い％・チケット消化％・指名料％）で計算する
@@ -456,6 +495,12 @@ function BookingPayView(props: {
               <td className="py-2 text-right font-semibold tabular">{yen(row.amount)}</td>
             </tr>
           ))}
+          {booking.rows.length > 0 && (
+            <tr className="border-t-2">
+              <td className="pt-2 text-sm font-bold">合計（支払う額）</td>
+              <td className="num pt-2 text-right text-lg font-bold">{yen(booking.total)}</td>
+            </tr>
+          )}
           {!booking.rows.length && (
             <tr>
               <td className="py-2 text-xs text-muted-foreground">下の欄で、1本あたりの金額や％を入れてください。</td>
