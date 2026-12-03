@@ -133,7 +133,8 @@ export interface CommissionRates {
 export interface StaffPayRule {
   staff_id: string;
   booking_trainer_id: string;
-  session_fixed: number | null; // 体験・都度払い 1本あたり（円）
+  session_fixed: number | null; // 初回体験 1本あたり（円）
+  single_rate: number | null; // 都度払いの料金にかける％
   ticket_rate: number | null; // 売ったチケットの消化分にかける％
   fee_rate: number | null; // 指名料にかける％
 }
@@ -142,7 +143,10 @@ export interface StaffPayRule {
 export interface BookingTrainerReport {
   id: string;
   name: string;
-  fixed_sessions: number;
+  fixed_sessions: number; // 体験＋都度払い（古い形。使わない）
+  trial_sessions: number;
+  single_sessions: number;
+  single_value: number; // 都度払いの料金の合計（指名料は含まない）
   fee_total: number;
   ticket_sessions: number;
   ticket_value: number; // 1回の金額（プラン料金÷回数）× 使われた回数。小数あり

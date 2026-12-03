@@ -155,10 +155,11 @@ export async function fetchCommissionRates(): Promise<CommissionRates> {
 
 // 予約アプリの実績で計算するスタッフの設定（オーナー以外は空）
 export async function fetchPayRules() {
-  const { data, error } = await supabase.from("salon_staff_pay_rules").select("staff_id,booking_trainer_id,session_fixed,ticket_rate,fee_rate");
+  const { data, error } = await supabase.from("salon_staff_pay_rules").select("staff_id,booking_trainer_id,session_fixed,single_rate,ticket_rate,fee_rate");
   if (error) throw error;
   return ((data || []) as StaffPayRule[]).map((r) => ({
     ...r,
+    single_rate: r.single_rate == null ? null : Number(r.single_rate),
     ticket_rate: r.ticket_rate == null ? null : Number(r.ticket_rate),
     fee_rate: r.fee_rate == null ? null : Number(r.fee_rate),
   }));

@@ -1,5 +1,6 @@
 -- 予約アプリ（AIR BODY GYM）の実績で歩合を計算するスタッフの設定。
--- ・session_fixed : 担当した初回体験・都度払い 1本あたりの固定額（円）
+-- ・session_fixed : 担当した初回体験 1本あたりの固定額（円）
+-- ・single_rate   : 担当した都度払いの料金（指名料を除く）にかける％
 -- ・ticket_rate   : その人が売ったチケットが使われた分（1回の金額 × 回数）にかける％
 -- ・fee_rate      : 担当した回の指名料にかける％
 -- 空欄（null）の項目は計算しない。オーナーだけが見る・直す。
@@ -29,3 +30,6 @@ alter table public.salon_integrations enable row level security;
 drop policy if exists salon_integrations_owner on public.salon_integrations;
 create policy salon_integrations_owner on public.salon_integrations for select to authenticated
   using (public.salon_is_owner());
+
+-- 都度払いは料金に％をかける（体験の固定額とは別）
+alter table public.salon_staff_pay_rules add column if not exists single_rate numeric(5,2) check (single_rate between 0 and 100);

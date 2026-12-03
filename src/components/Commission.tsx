@@ -166,7 +166,7 @@ export function Commission() {
 
   const savePayRule = async (staffId: string, patch: Partial<StaffPayRule>) => {
     const cur = payRules.find((r) => r.staff_id === staffId);
-    const next = { ...(cur ?? { staff_id: staffId, booking_trainer_id: "", session_fixed: null, ticket_rate: null, fee_rate: null }), ...patch };
+    const next = { ...(cur ?? { staff_id: staffId, booking_trainer_id: "", session_fixed: null, single_rate: null, ticket_rate: null, fee_rate: null }), ...patch };
     if (!next.booking_trainer_id) {
       toast.error("予約アプリのトレーナーを選んでください");
       return false;
@@ -384,7 +384,7 @@ export function Commission() {
               </table>
               <p className="mt-2 text-[11px] text-muted-foreground">歩合の欄が空なら、その種類の「標準の％」を使います。人によって違うときだけ入れてください。</p>
               <button type="button" className="mt-2 text-[11px] text-primary underline-offset-2 hover:underline" onClick={() => startPayRule(person)}>
-                予約アプリの実績（1本いくら・チケット消化・指名料）で計算する
+                予約アプリの実績（体験1本いくら・都度払い％・チケット消化％・指名料％）で計算する
               </button>
               </>
               )}
@@ -476,10 +476,14 @@ function BookingPayView(props: {
         </details>
       )}
       <div className="space-y-2 rounded-xl border p-3">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div>
-            <Label className="text-[11px]">体験・都度払い 1本</Label>
-            <YenInput label={`${person.name}さんの体験・都度払い1本あたり`} value={rule.session_fixed} onSave={(v) => onSave({ session_fixed: v })} />
+            <Label className="text-[11px]">初回体験 1本</Label>
+            <YenInput label={`${person.name}さんの初回体験1本あたり`} value={rule.session_fixed} onSave={(v) => onSave({ session_fixed: v })} />
+          </div>
+          <div>
+            <Label className="text-[11px]">都度払いの料金</Label>
+            <RateInput label={`${person.name}さんの都度払いの歩合`} value={rule.single_rate} placeholder="なし" onSave={(v) => onSave({ single_rate: v })} />
           </div>
           <div>
             <Label className="text-[11px]">売ったチケットの消化</Label>

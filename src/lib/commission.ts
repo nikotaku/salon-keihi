@@ -92,7 +92,7 @@ export function parseRate(text: string): number | null | "invalid" {
 }
 
 export interface BookingPayRow {
-  key: "session" | "ticket" | "fee";
+  key: "session" | "single" | "ticket" | "fee";
   name: string;
   detail: string; // 例：「3本 × 2,000円」
   base: number; // かける元（円）。session は本数
@@ -101,11 +101,14 @@ export interface BookingPayRow {
 
 /** 予約アプリの実績での歩合。設定が空の項目は出さない */
 export function bookingPay(rule: StaffPayRule, report: BookingTrainerReport | undefined) {
-  const r = report ?? { fixed_sessions: 0, fee_total: 0, ticket_sessions: 0, ticket_value: 0 };
+  const r = report ?? { trial_sessions: 0, single_sessions: 0, single_value: 0, fee_total: 0, ticket_sessions: 0, ticket_value: 0 };
   const yenText = (n: number) => Math.floor(n).toLocaleString("ja-JP") + "円";
   const rows: BookingPayRow[] = [];
   if (rule.session_fixed != null) {
-    rows.push({ key: "session", name: "体験・都度払い", detail: `${r.fixed_sessions}本 × ${yenText(rule.session_fixed)}`, base: r.fixed_sessions, amount: r.fixed_sessions * rule.session_fixed });
+    rows.push({ key: "session", name: "初回体験", detail: `${r.trial_sessions}本 × ${yenText(rule.session_fixed)}`, base: r.trial_sessions, amount: r.trial_sessions * rule.session_fixed });
+  }
+  if (rule.single_rate != null) {
+    rows.push({ key: "single", name: "都度払い", detail: `${r.single_sessions}本 ${yenText(r.single_value)} × ${Number(rule.single_rate)}%`, base: r.single_value, amount: commissionOf(r.single_value, Number(rule.single_rate)) });
   }
   if (rule.ticket_rate != null) {
     const value = Number(r.ticket_value);
