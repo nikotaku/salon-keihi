@@ -128,3 +128,29 @@ export interface CommissionRates {
   defaults: Record<string, number>; // type_id -> ％
   perStaff: Record<string, Record<string, number>>; // staff_id -> type_id -> ％
 }
+
+// 予約アプリの実績で計算するスタッフの設定（オーナーだけ読める）。null の項目は計算しない
+export interface StaffPayRule {
+  staff_id: string;
+  booking_trainer_id: string;
+  session_fixed: number | null; // 体験・都度払い 1本あたり（円）
+  ticket_rate: number | null; // 売ったチケットの消化分にかける％
+  fee_rate: number | null; // 指名料にかける％
+}
+
+// 予約アプリの月ごとの実績（受講済みだけ。当日・無断キャンセルは含まない）
+export interface BookingTrainerReport {
+  id: string;
+  name: string;
+  fixed_sessions: number;
+  fee_total: number;
+  ticket_sessions: number;
+  ticket_value: number; // 1回の金額（プラン料金÷回数）× 使われた回数。小数あり
+  ticket_detail: { customer: string; label: string; count: number; unit: number }[];
+}
+export interface BookingReport {
+  month: string;
+  trainers: BookingTrainerReport[];
+  unassigned_ticket_sessions: number; // 売った人が未設定のチケットが使われた回数
+  unsettled: number; // 終わったのに受講の記録がまだの予約
+}

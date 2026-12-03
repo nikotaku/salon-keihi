@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { commissionOf, NO_TYPE, parseRate, rateFor, staffCommission } from "../src/lib/commission.ts";
+import { bookingPay, commissionOf, NO_TYPE, parseRate, parseYen, rateFor, staffCommission } from "../src/lib/commission.ts";
 import type { CommissionRates, SalesType } from "../src/lib/types.ts";
 
 const types: SalesType[] = [
@@ -65,4 +65,26 @@ test("％の入力：空は null、全角や％付きも読む、範囲外は in
   assert.equal(parseRate("101"), "invalid");
   assert.equal(parseRate("abc"), "invalid");
   assert.equal(parseRate("1.234"), "invalid");
+});
+
+test("予約アプリの実績：こうが（1本2000円・チケット消化30%・指名料100%）", () => {
+  const rule = { staff_id: "s", booking_trainer_id: "t", session_fixed: 2000, ticket_rate: 30, fee_rate: 100 };
+  // 32回チケット（195,000円・無料2回）が3回、8回チケット（56,000円）が2回使われた
+  const unit32 = 195000 / 34, unit8 = 56000 / 8;
+  const r = bookingPay(rule, { id: "t", name: "KOUGA", fixed_sessions: 3, fee_total: 4000, ticket_sessions: 5, ticket_value: unit32 * 3 + unit8 * 2, ticket_detail: [] });
+  assert.deepEqual(r.rows.map((x) => [x.key, x.amount]), [["session", 6000], ["ticket", Math.floor((unit32 * 3 + unit8 * 2) * 0.3)], ["fee", 4000]]);
+  assert.equal(r.total, 6000 + 9361 + 4000);
+});
+
+test("予約アプリの実績：実績がない月・空欄の項目", () => {
+  const r = bookingPay({ staff_id: "s", booking_trainer_id: "t", session_fixed: 2000, ticket_rate: null, fee_rate: 100 }, undefined);
+  assert.deepEqual(r.rows.map((x) => [x.key, x.amount]), [["session", 0], ["fee", 0]]);
+  assert.equal(r.total, 0);
+});
+
+test("円の入力", () => {
+  assert.equal(parseYen("２，０００円"), 2000);
+  assert.equal(parseYen(""), null);
+  assert.equal(parseYen("-1"), "invalid");
+  assert.equal(parseYen("1.5"), "invalid");
 });

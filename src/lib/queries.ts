@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { CommissionRates, Expense, ExpenseTemplate, MonthlySales, Payment, SalesEntry, SalesType, Staff, StaffSalesEntry } from "./types";
+import type { BookingReport, CommissionRates, Expense, ExpenseTemplate, MonthlySales, Payment, SalesEntry, SalesType, Staff, StaffPayRule, StaffSalesEntry } from "./types";
 
 export const EXPENSE_COLUMNS =
   "id,shop_id,expense_date,category_id,amount,payment_method,vendor,description,receipt_path,template_id,created_at";
@@ -151,4 +151,29 @@ export async function fetchCommissionRates(): Promise<CommissionRates> {
     (perStaff[row.staff_id] ??= {})[row.type_id] = Number(row.rate);
   }
   return { defaults, perStaff };
+}
+
+// 予約アプリの実績で計算するスタッフの設定（オーナー以外は空）
+export async function fetchPayRules() {
+  const { data, error } = await supabase.from("salon_staff_pay_rules").select("staff_id,booking_trainer_id,session_fixed,ticket_rate,fee_rate");
+  if (error) throw error;
+  return ((data || []) as StaffPayRule[]).map((r) => ({
+    ...r,
+    ticket_rate: r.ticket_rate == null ? null : Number(r.ticket_rate),
+    fee_rate: r.fee_rate == null ? null : Number(r.fee_rate),
+  }));
+}
+
+// 予約アプリ（AIR BODY GYM）の月ごとの実績。つなぎ先が未設定なら null
+export async function fetchBookingReport(month: string): Promise<BookingReport | null> {
+  const { data, error } = await supabase.from("salon_integrations").select("url,anon_key,report_key").eq("name", "airbody").maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const res = await fetch(`${data.url}/rest/v1/rpc/trainer_month_report`, {
+    method: "POST",
+    headers: { apikey: data.anon_key, Authorization: `Bearer ${data.anon_key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_key: data.report_key, p_month: `${month}-01` }),
+  });
+  if (!res.ok) throw new Error(`予約アプリの実績を読めませんでした（${res.status}）`);
+  return (await res.json()) as BookingReport;
 }

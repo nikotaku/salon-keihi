@@ -1,5 +1,5 @@
 // 個人の歩合の計算（画面とテストで共通）
-import type { CommissionRates, SalesType } from "./types.ts";
+import type { BookingTrainerReport, CommissionRates, SalesType, StaffPayRule } from "./types.ts";
 
 export const NO_TYPE = "__none__";
 
@@ -89,4 +89,38 @@ export function parseRate(text: string): number | null | "invalid" {
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return "invalid";
   const n = Number(t);
   return n >= 0 && n <= 100 ? n : "invalid";
+}
+
+export interface BookingPayRow {
+  key: "session" | "ticket" | "fee";
+  name: string;
+  detail: string; // 例：「3本 × 2,000円」
+  base: number; // かける元（円）。session は本数
+  amount: number; // 歩合（円・1円未満切り捨て）
+}
+
+/** 予約アプリの実績での歩合。設定が空の項目は出さない */
+export function bookingPay(rule: StaffPayRule, report: BookingTrainerReport | undefined) {
+  const r = report ?? { fixed_sessions: 0, fee_total: 0, ticket_sessions: 0, ticket_value: 0 };
+  const yenText = (n: number) => Math.floor(n).toLocaleString("ja-JP") + "円";
+  const rows: BookingPayRow[] = [];
+  if (rule.session_fixed != null) {
+    rows.push({ key: "session", name: "体験・都度払い", detail: `${r.fixed_sessions}本 × ${yenText(rule.session_fixed)}`, base: r.fixed_sessions, amount: r.fixed_sessions * rule.session_fixed });
+  }
+  if (rule.ticket_rate != null) {
+    const value = Number(r.ticket_value);
+    rows.push({ key: "ticket", name: "売ったチケットの消化", detail: `${r.ticket_sessions}回分 ${yenText(value)} × ${Number(rule.ticket_rate)}%`, base: value, amount: commissionOf(value, Number(rule.ticket_rate)) });
+  }
+  if (rule.fee_rate != null) {
+    rows.push({ key: "fee", name: "指名料", detail: `${yenText(r.fee_total)} × ${Number(rule.fee_rate)}%`, base: r.fee_total, amount: commissionOf(r.fee_total, Number(rule.fee_rate)) });
+  }
+  return { rows, total: rows.reduce((s, x) => s + x.amount, 0) };
+}
+
+/** 円の入力（空なら null、0以上の整数） */
+export function parseYen(text: string): number | null | "invalid" {
+  const t = text.normalize("NFKC").replace(/[円,\s]/g, "");
+  if (!t) return null;
+  if (!/^\d+$/.test(t)) return "invalid";
+  return Number(t);
 }
