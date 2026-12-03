@@ -13,6 +13,8 @@ import { fetchSalesTypes, fetchStaff, fetchStaffSalesEntries } from "@/lib/queri
 import { enteredAtLabel, groupEntriesByDate, totalsByStaff } from "@/lib/salesEntries";
 import { supabase } from "@/lib/supabase";
 import type { SalesType, Staff, StaffSalesEntry } from "@/lib/types";
+import { PayMethodPicker, PayMethodTotals } from "@/components/PayMethodPicker";
+import { payMethodLabel, type PayMethod } from "@/lib/payMethod";
 import { describeError } from "@/lib/utils";
 
 interface Form {
@@ -20,6 +22,7 @@ interface Form {
   shopId: string;
   staffId: string;
   typeId: string;
+  payMethod: PayMethod | "";
   amount: string;
   customers: string;
   note: string;
@@ -49,6 +52,7 @@ export function StaffSales() {
     shopId,
     staffId,
     typeId: "",
+    payMethod: "",
     amount: "",
     customers: "",
     note: "",
@@ -113,6 +117,7 @@ export function StaffSales() {
       shop_id: form.shopId,
       staff_id: form.staffId,
       type_id: form.typeId || null,
+      pay_method: form.payMethod || null,
       sales_date: form.date,
       amount,
       customer_count: customers,
@@ -136,6 +141,7 @@ export function StaffSales() {
       shopId: entry.shop_id,
       staffId: entry.staff_id,
       typeId: entry.type_id ?? "",
+      payMethod: (entry.pay_method ?? "") as PayMethod | "",
       amount: String(entry.amount),
       customers: entry.customer_count != null ? String(entry.customer_count) : "",
       note: entry.note ?? "",
@@ -164,12 +170,13 @@ export function StaffSales() {
         shopName(entry.shop_id),
         staffName(entry.staff_id),
         typeName(entry.type_id) ?? "",
+        payMethodLabel(entry.pay_method),
         entry.amount,
         entry.customer_count,
         entry.note,
         enteredAtLabel(entry.created_at),
       ]);
-    downloadCsv(`個人売上_${month}.csv`, toCsv([["日付", "店舗", "スタッフ", "種類", "売上", "客数", "メモ", "入力日時"], ...rows]));
+    downloadCsv(`個人売上_${month}.csv`, toCsv([["日付", "店舗", "スタッフ", "種類", "支払い方法", "売上", "客数", "メモ", "入力日時"], ...rows]));
   };
 
   const noStaffYet = !loading && usableShops.every((shop) => !activeStaffOf(shop.id).length);
@@ -250,6 +257,10 @@ export function StaffSales() {
                   className="text-lg font-semibold tabular"
                   placeholder="例: 18000"
                 />
+              </div>
+              <div>
+                <Label>支払い方法（任意）</Label>
+                <PayMethodPicker value={form.payMethod} onChange={(payMethod) => setForm({ ...form, payMethod })} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -333,6 +344,8 @@ export function StaffSales() {
         </div>
       </div>
 
+      <PayMethodTotals entries={visibleEntries} />
+
       {loading && !entries.length ? (
         <div className="flex justify-center py-16"><Loader2 className="animate-spin text-primary" /></div>
       ) : !groups.length ? (
@@ -354,7 +367,7 @@ export function StaffSales() {
                     <button type="button" onClick={() => edit(entry)} className="min-w-0 flex-1 text-left">
                       <span className="block text-sm font-medium">{staffName(entry.staff_id)}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {shopName(entry.shop_id)} ・ {typeName(entry.type_id) ? `${typeName(entry.type_id)} ・ ` : ""}{entry.customer_count != null ? `${entry.customer_count}人 ・ ` : ""}
+                        {shopName(entry.shop_id)} ・ {typeName(entry.type_id) ? `${typeName(entry.type_id)} ・ ` : ""}{entry.pay_method ? `${payMethodLabel(entry.pay_method)} ・ ` : ""}{entry.customer_count != null ? `${entry.customer_count}人 ・ ` : ""}
                         {entry.note ? `${entry.note} ・ ` : ""}
                         入力 {enteredAtLabel(entry.created_at)}
                       </span>

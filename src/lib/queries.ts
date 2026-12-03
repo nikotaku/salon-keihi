@@ -44,7 +44,7 @@ export function fetchSales(fromMonth: string, toMonth: string) {
   );
 }
 
-export const SALES_ENTRY_COLUMNS = "id,shop_id,staff_id,type_id,sales_date,amount,customer_count,note,created_at";
+export const SALES_ENTRY_COLUMNS = "id,shop_id,staff_id,type_id,pay_method,sales_date,amount,customer_count,note,created_at";
 
 // 日付ごとの売上（fromDate / toDate は YYYY-MM-DD）
 export function fetchSalesEntries(fromDate: string, toDate: string) {
@@ -71,7 +71,7 @@ export async function fetchStaff() {
   return (data || []) as Staff[];
 }
 
-export const STAFF_SALES_COLUMNS = "id,shop_id,staff_id,type_id,sales_date,amount,customer_count,note,created_at";
+export const STAFF_SALES_COLUMNS = "id,shop_id,staff_id,type_id,pay_method,sales_date,amount,customer_count,note,created_at";
 
 // スタッフごとの日別売上（fromDate / toDate は YYYY-MM-DD）
 // 店舗の売上（salon_sales_entries）のうち、担当が入っているもの。店舗の合計・利益にもそのまま入る。

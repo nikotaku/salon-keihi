@@ -28,12 +28,15 @@ import { cn, describeError } from "@/lib/utils";
 import { tint, TINT_BORDER, TINT_CARD, TINT_ROW } from "@/lib/summary";
 import { StaffSales } from "@/components/StaffSales";
 import { Commission } from "@/components/Commission";
+import { PayMethodPicker, PayMethodTotals } from "@/components/PayMethodPicker";
+import { payMethodLabel, type PayMethod } from "@/lib/payMethod";
 
 interface Form {
   date: string;
   shopId: string;
   staffId: string; // 担当（空なら指定なし）
   typeId: string; // 種類（空なら指定なし）
+  payMethod: PayMethod | ""; // 支払い方法（空なら未選択）
   amount: string;
   customers: string;
   note: string;
@@ -55,7 +58,7 @@ function ShopSales() {
   const [searchParams] = useSearchParams();
   // 店舗ページの「売上を入力」から来たときは、その店舗を最初から選んでおく
   const presetShop = usableShops.some((s) => s.id === searchParams.get("shop")) ? searchParams.get("shop")! : undefined;
-  const emptyForm = (shopId = usableShops[0]?.id ?? ""): Form => ({ date: defaultDateFor(month), shopId, staffId: "", typeId: "", amount: "", customers: "", note: "" });
+  const emptyForm = (shopId = usableShops[0]?.id ?? ""): Form => ({ date: defaultDateFor(month), shopId, staffId: "", typeId: "", payMethod: "", amount: "", customers: "", note: "" });
   const [staff, setStaff] = useState<Staff[]>([]);
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
   const [types, setTypes] = useState<SalesType[]>([]);
@@ -115,7 +118,7 @@ function ShopSales() {
     if (amount === null) return toast.error("売上の金額を入れてください");
     if (form.customers.trim() && customers === null) return toast.error("客数は数字で入れてください");
     setSaving(true);
-    const values = { shop_id: form.shopId, staff_id: form.staffId || null, type_id: form.typeId || null, sales_date: form.date, amount, customer_count: customers, note: form.note.trim() || null };
+    const values = { shop_id: form.shopId, staff_id: form.staffId || null, type_id: form.typeId || null, pay_method: form.payMethod || null, sales_date: form.date, amount, customer_count: customers, note: form.note.trim() || null };
     const { error } = editingId
       ? await supabase.from("salon_sales_entries").update(values).eq("id", editingId)
       : await supabase.from("salon_sales_entries").insert(values);
@@ -142,6 +145,7 @@ function ShopSales() {
       shopId: entry.shop_id,
       staffId: entry.staff_id ?? "",
       typeId: entry.type_id ?? "",
+      payMethod: (entry.pay_method ?? "") as PayMethod | "",
       amount: String(entry.amount),
       customers: entry.customer_count != null ? String(entry.customer_count) : "",
       note: entry.note ?? "",
@@ -163,8 +167,8 @@ function ShopSales() {
   const exportCsv = () => {
     const rows = [...visibleEntries]
       .sort((a, b) => a.sales_date.localeCompare(b.sales_date) || a.created_at.localeCompare(b.created_at))
-      .map((entry) => [entry.sales_date, shopName(entry.shop_id), entry.staff_id ? staffById.get(entry.staff_id)?.name ?? "" : "", entry.type_id ? typeById.get(entry.type_id)?.name ?? "" : "", entry.amount, entry.customer_count, entry.note, enteredAtLabel(entry.created_at)]);
-    downloadCsv(`売上_${month}.csv`, toCsv([["日付", "店舗", "担当", "種類", "売上", "客数", "メモ", "入力日時"], ...rows]));
+      .map((entry) => [entry.sales_date, shopName(entry.shop_id), entry.staff_id ? staffById.get(entry.staff_id)?.name ?? "" : "", entry.type_id ? typeById.get(entry.type_id)?.name ?? "" : "", payMethodLabel(entry.pay_method), entry.amount, entry.customer_count, entry.note, enteredAtLabel(entry.created_at)]);
+    downloadCsv(`売上_${month}.csv`, toCsv([["日付", "店舗", "担当", "種類", "支払い方法", "売上", "客数", "メモ", "入力日時"], ...rows]));
   };
 
   return (
@@ -244,6 +248,10 @@ function ShopSales() {
                 <Label htmlFor="sales-amount">売上（円・税込）</Label>
                 <Input id="sales-amount" ref={amountRef} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="text-lg font-semibold tabular" placeholder="例: 42000" />
               </div>
+              <div>
+                <Label>支払い方法（任意）</Label>
+                <PayMethodPicker value={form.payMethod} onChange={(payMethod) => setForm({ ...form, payMethod })} />
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label htmlFor="sales-customers">客数（任意）</Label>
@@ -319,6 +327,8 @@ function ShopSales() {
           </div>
         </div>
 
+        <PayMethodTotals entries={visibleEntries} />
+
         {loading && !entries.length ? (
           <div className="flex justify-center py-16"><Loader2 className="animate-spin text-primary" /></div>
         ) : !groups.length ? (
@@ -342,6 +352,7 @@ function ShopSales() {
                           {shopName(entry.shop_id)}
                           {entry.staff_id && <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">{staffById.get(entry.staff_id)?.name ?? "（削除されたスタッフ）"}</span>}
                           {entry.type_id && typeById.get(entry.type_id) && <span className="ml-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{typeById.get(entry.type_id)!.name}</span>}
+                          {entry.pay_method && <span className="ml-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{payMethodLabel(entry.pay_method)}</span>}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
                           {entry.customer_count != null ? `${entry.customer_count}人 ・ ` : ""}

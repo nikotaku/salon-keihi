@@ -59,6 +59,7 @@ export interface SalesEntry {
   shop_id: string;
   staff_id: string | null; // 担当（だれの売上か）。任意
   type_id: string | null; // 種類（回数券・体験など）。歩合の計算に使う。任意
+  pay_method: string | null; // 支払い方法（cash / qr / card）。任意
   sales_date: string;
   amount: number;
   customer_count: number | null;
@@ -89,6 +90,7 @@ export interface StaffSalesEntry {
   shop_id: string;
   staff_id: string;
   type_id: string | null;
+  pay_method: string | null;
   sales_date: string;
   amount: number;
   customer_count: number | null;
