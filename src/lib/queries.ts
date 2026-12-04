@@ -64,7 +64,7 @@ export function fetchSalesEntries(fromDate: string, toDate: string) {
 export async function fetchStaff() {
   const { data, error } = await supabase
     .from("salon_staff")
-    .select("id,shop_id,name,sort_order,is_active")
+    .select("id,shop_id,name,sort_order,is_active,commission_enabled")
     .order("sort_order")
     .order("created_at");
   if (error) throw error;

@@ -153,7 +153,8 @@ export function Commission() {
   const currentShop = shopsWithStaff.find((s) => s.id === shopId) ?? shopsWithStaff[0];
   const shopTypes = useMemo(() => types.filter((t) => t.shop_id === currentShop?.id), [types, currentShop]);
   const shopEntries = useMemo(() => entries.filter((e) => e.shop_id === currentShop?.id), [entries, currentShop]);
-  const people = staff.filter((s) => s.shop_id === currentShop?.id && (s.is_active || shopEntries.some((e) => e.staff_id === s.id)));
+  // 歩合なしのスタッフ（設定で「歩合あり」を外した人）は出さない
+  const people = staff.filter((s) => s.shop_id === currentShop?.id && s.commission_enabled !== false && (s.is_active || shopEntries.some((e) => e.staff_id === s.id)));
   const results = people.map((person) => {
     const result = staffCommission({ staffId: person.id, entries: shopEntries, types: shopTypes, rates, showEmpty: true });
     const rule = payRules.find((r) => r.staff_id === person.id);

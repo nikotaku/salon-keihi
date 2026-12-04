@@ -184,6 +184,10 @@ function StaffSection() {
                             <input type="checkbox" checked={person.is_active} onChange={(e) => void update(person.id, { is_active: e.target.checked })} />
                             在籍
                           </label>
+                          <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground" title="外すと、担当としては選べますが歩合の画面には出ません">
+                            <input type="checkbox" checked={person.commission_enabled !== false} onChange={(e) => void update(person.id, { commission_enabled: e.target.checked })} />
+                            歩合あり
+                          </label>
                         </>
                       )}
                     </div>
