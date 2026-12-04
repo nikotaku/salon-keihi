@@ -82,6 +82,7 @@ export interface Staff {
   name: string;
   sort_order: number;
   is_active: boolean;
+  commission_enabled: boolean; // false なら歩合の画面に出さない（担当としては選べる）
 }
 
 // スタッフごとの日別売上（店舗の売上のうち担当が入っているもの。店舗の合計・利益にも入る）
